@@ -1,56 +1,80 @@
-# Welcome to your Expo app 👋
+# Tripare Dog Breed Explorer
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+An offline-first React Native (Expo + TypeScript) mobile application for exploring all 283 dog breeds from [Dog API v2](https://dogapi.dog/docs/api-v2), built with SQLite persistence, normalized Zustand caching, resilient 6-page sync, multi-select filtering, and light/dark responsive UI.
 
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Quick Start
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env
+npm run ios         # or: npm run android
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+`npm run ios` / `npm run android` run `expo run:*`, which generates the native `ios/` and `android/` projects on first run (Continuous Native Generation), so no separate prebuild step is needed.
 
-### Other setup steps
+### Verification Commands
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npm run typecheck   # TypeScript strict check (tsc --noEmit)
+npm run lint        # ESLint (no-explicit-any enforced)
+```
 
-## Learn more
+---
 
-To learn more about developing your project with Expo, look at the following resources:
+## Architecture Overview
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Tripare Dog Breed Explorer follows an **offline-first, cache-first** architecture. On startup, the app hydrates normalized breed and group records from a local SQLite database (`tripare_dogs.db`) into a Zustand store (`useBreedStore`) so the 283-breed list is interactive immediately—even with zero connectivity.
 
-## Join the community
+In the background, a `NetInfo` listener (`useNetworkSync`) monitors connectivity. When online and the cache is empty, stale (`> 1 hour`), or previously failed, the API layer fetches `/groups` and `/breeds` (`48` records/page across `6` pages, batched 2 pages at a time via `Promise.allSettled`) using a reusable Axios client with exponential backoff retry (`500ms → 1000ms → 2000ms` + jitter). Every `unknown` API response is validated through runtime type guards (`src/api/guards.ts`) before being committed to SQLite and merged into Zustand.
 
-Join our community of developers creating universal apps.
+On the UI side, `BreedListScreen` renders breeds grouped by breed group in a `FlashList` with sticky group headers with debounced search (`200ms`), multi-select filters (`FilterModal`), and `SyncStatusBanner` freshness/offline indicators. Opening `BreedDetailsScreen` reads instantly from the normalized cache while silently refreshing `/breeds/:id` in the background, displaying **Overview**, visual **Traits** scales (11 numeric traits + temperament pills), and a swipeable **Gallery** that surfaces author, license, and source attribution.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```mermaid
+flowchart LR
+  API["Dog API v2\n(/breeds 6 pages, /groups, /breeds/:id)"] -->|Axios + Exponential Backoff| Guards["Runtime Type Guards\n(unknown -> validated DTOs)"]
+  Guards -->|Exclusive SQLite Transaction| SQLite["SQLite Cache\n(groups, breeds, sync_meta)"]
+  SQLite -->|Instant Cold-Start Hydration| Zustand["Normalized Zustand Store\n(breedsById, groupsById)"]
+  NetInfo["NetInfo Reconnect Listener"] -->|Auto-Sync when Online| API
+  Zustand --> List["BreedListScreen\n(FlashList + Multi-Select Filters)"]
+  Zustand --> Detail["BreedDetailsScreen\n(Overview | Traits | Gallery)"]
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details.
+
+---
+
+## Key Technical Decisions
+
+- **State Management (`Zustand`)**: Chosen over Redux Toolkit and Context+Reducer for zero boilerplate, atomic selectors (`breedsById[id]`), and clean normalized merging without unnecessary list re-renders during background page progress updates.
+- **Local Persistence (`expo-sqlite` Hybrid Schema)**: Chosen over `AsyncStorage` for transactional upserts and single-row lookups (`getCachedBreedById`). Stores indexed query columns (`id`, `name`, `group_id`, `coat_length`, `hypoallergenic`, `avg_weight_kg`) alongside `payload_json` for nested `traits`, `origin`, and `images`.
+- **Offline Sync & Partial Failure Strategy**: Page 1 discovers `totalPages`, and pages 2–6 run in controlled batches via `Promise.allSettled`. If any page fails after retries, successful pages are still upserted into SQLite without wiping existing cached breeds, and `SyncStatusBanner` displays an actionable retry banner.
+- **Image Caching & Row Payload Trade-Off**: After each sync, the `thumb` image of every breed is prefetched to disk so the whole list has images offline. `medium` (detail hero) and `large` (gallery) are cached only when viewed. The disk cache is bounded by an `80 MB` limit, and list thumbnails are re-prefetched after a trim (`src/utils/imageCache.ts`).
+
+See [docs/DECISIONS.md](docs/DECISIONS.md) for the complete rationale, including the explicit analysis of **row payload richness vs. row count (283 heavy records)**.
+
+---
+
+## Performance Report
+
+- **Bundle Size (`expo export` with Hermes)**:
+  - **Android**: `2.50 MB` Hermes bytecode (`.hbc`)
+  - **iOS**: `2.50 MB` Hermes bytecode (`.hbc`)
+- **Memory Usage (`adb shell dumpsys meminfo` on `Pixel_10_Pro`)**:
+  - `121,156 KB` (**`118.3 MB`** `TOTAL PSS`) after initial load & scroll (`< 150 MB` target)
+  - `279,068 KB` (`272.5 MB` peak `TOTAL PSS`) during rapid unthrottled debug scrolling with Metro dev tools attached
+- **Frame Timing (`adb shell dumpsys gfxinfo`, 257 frames)**:
+  - `50th percentile`: `26ms` | `90th percentile`: `48ms` | `95th percentile`: `69ms` (debug emulator)
+
+See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for the full breakdown.
+
+---
+
+## Screenshots
+
+| Breed List (Light) | Breed List (Dark) | Filters Applied |
+| :---: | :---: | :---: |
+| ![Breed List Light](docs/screenshots/breed-list-light.png) | ![Breed List Dark](docs/screenshots/breed-list-dark.png) | ![Filters Applied](docs/screenshots/filters-applied.png) |
+
+| Breed Details (Traits) | Breed Details (Gallery + Attribution) | Offline Banner |
+| :---: | :---: | :---: |
+| ![Breed Details Traits](docs/screenshots/breed-details-traits.png) | ![Breed Details Gallery](docs/screenshots/breed-details-gallery.png) | ![Offline Banner](docs/screenshots/offline-banner.png) |
