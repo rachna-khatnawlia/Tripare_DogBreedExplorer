@@ -1,6 +1,6 @@
 # Tripare Dog Breed Explorer
 
-An offline-first React Native (Expo + TypeScript) mobile application for exploring all 283 dog breeds from [Dog API v2](https://dogapi.dog/docs/api-v2), built with SQLite persistence, a Zustand store, resilient 6-page sync, multi-select filtering, and light/dark responsive UI.
+A React Native (Expo + TypeScript) app to browse all 283 dog breeds from [Dog API v2](https://dogapi.dog/docs/api-v2). It works offline after the first load.
 
 ## Quick Start
 
@@ -10,36 +10,17 @@ cp .env.example .env
 npm run ios         # or: npm run android
 ```
 
-`npm run ios` / `npm run android` run `expo run:*`, which generates the native `ios/` and `android/` projects on first run (Continuous Native Generation), so no separate prebuild step is needed.
-
-### Verification Commands
-
-```bash
-npm run typecheck   # TypeScript strict check (tsc --noEmit)
-npm run lint        # ESLint (no-explicit-any enforced)
-```
+The first run creates the native `ios/` / `android/` folders automatically.
 
 ---
 
 ## Architecture Overview
 
-Tripare Dog Breed Explorer follows an **offline-first, cache-first** architecture. On startup, the app hydrates breed and group records from a local SQLite database (`tripare_dogs.db`) into a Zustand store (`useBreedStore`) so the 283-breed list is interactive immediately—even with zero connectivity.
+The app is offline-first. When it opens, it shows the breeds saved on the phone (SQLite) straight away, so the list works even without internet.
 
-In the background, a `NetInfo` listener (`useNetworkSync`) monitors connectivity. When online and the cache is empty, stale (`> 1 hour`), or previously failed, the API layer fetches `/groups` and `/breeds` (`48` records/page across `6` pages, batched 2 pages at a time via `Promise.allSettled`) using a reusable Axios client with exponential backoff retry (`500ms → 1000ms → 2000ms` + jitter). Every `unknown` API response is validated through runtime type guards (`src/api/guards.ts`) before being committed to SQLite and merged into Zustand.
+In the background it checks the network. If the phone is online and the saved data is missing, older than 1 hour, or the last update failed, it downloads the breeds again (6 pages of 48), saves them to SQLite and updates the screen. Failed requests are retried a few times. If some pages still fail, the rest are kept and a banner shows the error.
 
-On the UI side, `BreedListScreen` renders breeds grouped by breed group in a `FlashList` with sticky group headers with debounced search (`200ms`), multi-select filters (`FilterModal`), and `SyncStatusBanner` freshness/offline indicators. Opening `BreedDetailsScreen` reads instantly from the cached store while silently refreshing `/breeds/:id` in the background, displaying **Overview**, visual **Traits** scales (11 numeric traits + temperament pills), and a swipeable **Gallery** that surfaces author, license, and source attribution.
-
-```mermaid
-flowchart LR
-  API["Dog API v2\n(/breeds 6 pages, /groups, /breeds/:id)"] -->|Axios + Exponential Backoff| Guards["Runtime Type Guards\n(unknown -> validated DTOs)"]
-  Guards -->|Exclusive SQLite Transaction| SQLite["SQLite Cache\n(groups, breeds, sync_meta)"]
-  SQLite -->|Instant Cold-Start Hydration| Zustand["Zustand Store\n(breeds, groups)"]
-  NetInfo["NetInfo Reconnect Listener"] -->|Auto-Sync when Online| API
-  Zustand --> List["BreedListScreen\n(FlashList + Multi-Select Filters)"]
-  Zustand --> Detail["BreedDetailsScreen\n(Overview | Traits | Gallery)"]
-```
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details.
+The list screen has search, filters and breeds grouped by breed group. The details screen has three tabs: Overview, Traits and Gallery.
 
 ### How data loads
 
@@ -54,33 +35,30 @@ flowchart TD
   G --> H[Save to phone, list updates on screen]
 ```
 
-"Old" means older than 1 hour, or the last update failed. When the internet comes back, the app checks again.
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ---
 
 ## Key Technical Decisions
 
-- **State Management (`Zustand`)**: Chosen over Redux Toolkit and Context+Reducer for zero boilerplate and selector subscriptions. Breeds and groups are kept as two name-sorted arrays rather than a normalized `byId` + `ids` map: with 283 flat records the details lookup (`breeds.find`) is instant, and the simpler shape is easier to read and merge.
-- **Local Persistence (`expo-sqlite` Hybrid Schema)**: Chosen over `AsyncStorage` for transactional upserts. Stores indexed query columns (`id`, `name`, `group_id`, `coat_length`, `hypoallergenic`, `avg_weight_kg`) alongside `payload_json` for nested `traits`, `origin`, and `images`.
-- **Offline Sync & Partial Failure Strategy**: Page 1 discovers `totalPages`, and pages 2–6 run in controlled batches via `Promise.allSettled`. If any page fails after retries, successful pages are still upserted into SQLite without wiping existing cached breeds, and `SyncStatusBanner` displays an actionable retry banner.
-- **Image Caching & Row Payload Trade-Off**: After each sync, the `thumb` image of every breed is prefetched to disk so the whole list has images offline. `medium` (detail hero) and `large` (gallery) are cached only when viewed. The disk cache is bounded by an `80 MB` limit, and list thumbnails are re-prefetched after a trim (`src/utils/imageCache.ts`).
+- **State: Zustand.** Very little setup compared to Redux, and screens only re-render for the data they use.
+- **Database: SQLite (`expo-sqlite`).** Better than AsyncStorage for 283 records: saves everything in one transaction, and the data survives app restarts.
+- **Offline sync:** show saved data first, update in the background when online, keep old data if an update fails.
+- **Images:** small thumbnails are saved for every breed so the list has images offline. Bigger images are only saved when opened. The image cache is limited to 80 MB.
 
-See [docs/DECISIONS.md](docs/DECISIONS.md) for the complete rationale, including the explicit analysis of **row payload richness vs. row count (283 heavy records)**.
+More detail: [docs/DECISIONS.md](docs/DECISIONS.md)
 
 ---
 
 ## Performance Report
 
-- **Bundle Size (`expo export` with Hermes)**:
-  - **Android**: `2.50 MB` Hermes bytecode (`.hbc`)
-  - **iOS**: `2.50 MB` Hermes bytecode (`.hbc`)
-- **Memory Usage (`adb shell dumpsys meminfo` on `Pixel_10_Pro`)**:
-  - `121,156 KB` (**`118.3 MB`** `TOTAL PSS`) after initial load & scroll (`< 150 MB` target)
-  - `279,068 KB` (`272.5 MB` peak `TOTAL PSS`) during rapid unthrottled debug scrolling with Metro dev tools attached
-- **Frame Timing (`adb shell dumpsys gfxinfo`, 257 frames)**:
-  - `50th percentile`: `26ms` | `90th percentile`: `48ms` | `95th percentile`: `69ms` (debug emulator)
+Measured on an Android emulator (debug build):
 
-See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for the full breakdown.
+- **Bundle size:** about 2.5 MB (Hermes, Android and iOS)
+- **Memory:** about 118 MB after loading and scrolling the list (target is under 150 MB)
+- **Frame time while scrolling:** 26 ms median (debug build, so slower than a release build)
+
+More detail: [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
 
 ---
 
@@ -90,6 +68,6 @@ See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for the full breakdown.
 | :---: | :---: | :---: |
 | ![Breed List Light](docs/screenshots/breed-list-light.png) | ![Breed List Dark](docs/screenshots/breed-list-dark.png) | ![Filters Applied](docs/screenshots/filters-applied.png) |
 
-| Breed Details (Traits) | Breed Details (Gallery + Attribution) | Offline Banner |
+| Breed Details (Traits) | Breed Details (Gallery) | Offline Banner |
 | :---: | :---: | :---: |
 | ![Breed Details Traits](docs/screenshots/breed-details-traits.png) | ![Breed Details Gallery](docs/screenshots/breed-details-gallery.png) | ![Offline Banner](docs/screenshots/offline-banner.png) |
