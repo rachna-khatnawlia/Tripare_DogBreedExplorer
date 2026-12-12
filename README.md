@@ -41,6 +41,21 @@ flowchart LR
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details.
 
+### How data loads
+
+```mermaid
+flowchart TD
+  A[App opens] --> B[Show saved breeds from the phone]
+  B --> C{Is the internet on?}
+  C -- No --> D[Offline banner, keep saved data]
+  C -- Yes --> E{Data missing or old?}
+  E -- No --> F[Do nothing, saved data is fine]
+  E -- Yes --> G[Download all 283 breeds]
+  G --> H[Save to phone, list updates on screen]
+```
+
+"Old" means older than 1 hour, or the last update failed. When the internet comes back, the app checks again.
+
 ---
 
 ## Key Technical Decisions
