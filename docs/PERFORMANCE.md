@@ -44,6 +44,5 @@ Measured across a 3-swipe rapid scroll of the 283-breed `SectionList` on the deb
 2. `BreedCard` is wrapped in `React.memo`, uses `useRecyclingState` for its image-error flag, and `recyclingKey={breed.id}` on `expo-image`.
 3. List cards fetch **only `thumb`** URLs (`getBreedImageUrl(..., 'thumb')`), prefetched to disk after sync, never `large` gallery photos.
 4. Search input is debounced (`200ms`) and filtering and grouping are memoized in `useBreedListRows`.
-5. Opening a details screen no longer re-sorts the 283-breed list (`mergeBreeds` reuses `breedIds`).
 
 > **Note:** the frame-timing and memory numbers above were captured on a debug build with the previous `SectionList` implementation. Re-measure on a release build (`npx expo run:android --variant release` / `npx expo run:ios --configuration Release`) to confirm the 60fps and <150MB targets.

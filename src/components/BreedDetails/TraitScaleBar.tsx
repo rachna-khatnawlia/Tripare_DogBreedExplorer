@@ -6,14 +6,14 @@ import { moderateScale, moderateScaleVertical, textScale } from '@/styles/respon
 
 interface TraitScaleBarProps {
   label: string;
-  value: number | undefined; // undefined = the API has no score for this trait
+  value: number | undefined;
   maxValue?: number;
-  unitLabel?: string; // e.g. "min/day" — switches to a continuous bar
+  unitLabel?: string; // eg "min/day"
 }
 
 const SEGMENTS = Array.from({ length: TRAIT_MAX_SCORE }, (_, i) => i + 1);
 
-// 1–5 scores render as 5 segments; unit values (minutes) render as a filled bar
+// 1-5 score shows 5 boxes, minutes shows a filled bar
 const TraitScaleBar = ({ label, value, maxValue = TRAIT_MAX_SCORE, unitLabel }: TraitScaleBarProps) => {
   const theme = useTheme();
 

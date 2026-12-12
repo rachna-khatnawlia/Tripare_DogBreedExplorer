@@ -11,7 +11,7 @@ interface SectionCardProps {
   style?: StyleProp<ViewStyle>;
 }
 
-// Bordered card with a heading — the building block of the details screen
+// create a component
 const SectionCard = ({ title, children, style }: SectionCardProps) => {
   const theme = useTheme();
 

@@ -5,14 +5,14 @@ import { useTheme } from '@/hooks/use-theme';
 import { moderateScale, moderateScaleVertical, textScale } from '@/styles/responsiveSize';
 
 interface StatusViewProps {
-  loading?: boolean; // show a spinner above the text
+  loading?: boolean;
   title?: string;
   message?: string;
   actionTitle?: string;
   onAction?: () => void;
 }
 
-// Centered loading / empty / error state used by both screens
+// create a component
 const StatusView = ({ loading, title, message, actionTitle, onAction }: StatusViewProps) => {
   const theme = useTheme();
 

@@ -13,7 +13,7 @@ interface OverviewTabProps {
   attrs: BreedAttributes;
 }
 
-// "2–4 kg", or "Not specified" when the API has no range
+// eg "2-4 kg"
 const formatRange = (range: NumberRange | undefined, unit: string) =>
   range ? `${range?.min}–${range?.max} ${unit}` : Strings.NOT_SPECIFIED;
 

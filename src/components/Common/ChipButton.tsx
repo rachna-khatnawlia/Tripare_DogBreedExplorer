@@ -8,12 +8,11 @@ interface ChipButtonProps {
   label: string;
   selected: boolean;
   onPress: () => void;
-  // 'solid' fills with the primary color when selected (quick group chips),
-  // 'soft' uses a tinted background (filter modal chips).
+  // solid for group chips, soft for filter modal
   variant?: 'solid' | 'soft';
 }
 
-// Toggleable pill used for every multi-select choice in the app
+// create a component
 const ChipButton = ({ label, selected, onPress, variant = 'soft' }: ChipButtonProps) => {
   const theme = useTheme();
 

@@ -1,5 +1,5 @@
 import { FlashList, type ListRenderItem } from "@shopify/flash-list";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   RefreshControl,
   StyleSheet,
@@ -22,7 +22,7 @@ import { useBreedListRows, type BreedListRow } from "@/hooks/useBreedListRows";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useTheme } from "@/hooks/use-theme";
 import NavigationStrings from "@/navigation/NavigationStrings";
-import type { BreedListScreenProps } from "@/navigation/types";
+import type { ScreenProps } from "@/navigation/NavigationStrings";
 import { useBreedStore } from "@/store/useBreedStore";
 import { commonStyles } from "@/styles/commonStyles";
 import {
@@ -38,34 +38,26 @@ import { countActiveFilters, DEFAULT_FILTERS } from "@/utils/breedFilters";
 
 const SEARCH_DEBOUNCE_MS = 200;
 
-const BreedListScreen = ({ navigation }: BreedListScreenProps) => {
+const BreedListScreen = ({ navigation }: ScreenProps<"BreedList">) => {
   const theme = useTheme();
 
-  // Store: sync status + actions
-  const groupIds = useBreedStore((s) => s?.groupIds);
-  const groupsById = useBreedStore((s) => s?.groupsById);
+  const groups = useBreedStore((s) => s?.groups);
   const hydrated = useBreedStore((s) => s?.hydrated);
   const isSyncing = useBreedStore((s) => s?.isSyncing);
   const isOffline = useBreedStore((s) => s?.isOffline);
   const lastSyncedAt = useBreedStore((s) => s?.lastSyncedAt);
   const syncError = useBreedStore((s) => s?.syncError);
-  const syncProgress = useBreedStore((s) => s?.syncProgress);
   const syncFromApi = useBreedStore((s) => s?.syncFromApi);
 
-  // Local UI state
-  const [search, setSearch] = useState(""); // Raw text in the search input
-  const [filters, setFilters] = useState<BreedFilters>(DEFAULT_FILTERS); // Applied filters
+  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<BreedFilters>(DEFAULT_FILTERS);
   const [filterModalVisible, setFilterModalVisible] = useState(false);
-  const [manualRefreshing, setManualRefreshing] = useState(false); // Pull-to-refresh spinner
+  const [manualRefreshing, setManualRefreshing] = useState(false);
 
   const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
   const { rows, stickyHeaderIndices, shownCount, totalCount } =
     useBreedListRows(debouncedSearch, filters);
 
-  const groups = useMemo(
-    () => groupIds?.map((id) => groupsById[id]),
-    [groupIds, groupsById],
-  );
   const activeFilterCount = countActiveFilters(filters);
   const isInitialLoad = (!hydrated || isSyncing) && totalCount === 0;
 
@@ -128,7 +120,7 @@ const BreedListScreen = ({ navigation }: BreedListScreenProps) => {
         data={rows}
         renderItem={renderRow}
         keyExtractor={(item) => item?.key}
-        getItemType={(item) => item?.type} // headers and cards recycle separately
+        getItemType={(item) => item?.type}
         stickyHeaderIndices={stickyHeaderIndices}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContent}
@@ -150,7 +142,6 @@ const BreedListScreen = ({ navigation }: BreedListScreenProps) => {
       edges={["top", "left", "right"]}
     >
       <View style={[commonStyles.pageContainer, styles.page]}>
-        {/* Title + freshness */}
         <View style={styles.headerBlock}>
           <View style={styles.header}>
             <Text
@@ -170,12 +161,10 @@ const BreedListScreen = ({ navigation }: BreedListScreenProps) => {
             isSyncing={isSyncing}
             isOffline={isOffline}
             syncError={syncError}
-            syncProgress={syncProgress}
             onRetry={syncFromApi}
           />
         </View>
 
-        {/* Search + filter button */}
         <View style={styles.controlsRow}>
           <View
             style={[

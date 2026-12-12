@@ -15,7 +15,7 @@ interface SegmentedControlProps<T extends string | number> {
   accessibilityLabel?: string;
 }
 
-// Single-select row of equal-width buttons (e.g. Any / Yes / No)
+// create a component
 const SegmentedControl = <T extends string | number>({
   options,
   value,

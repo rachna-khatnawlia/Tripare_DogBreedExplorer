@@ -4,30 +4,22 @@ import { useBreedStore } from '@/store/useBreedStore';
 import type { BreedFilters, BreedItem } from '@/types/breed';
 import { buildBreedSections, matchesBreedFilters } from '@/utils/breedFilters';
 
-// FlashList renders one flat array, so section headers and breeds share it.
+// headers and breeds in one array for FlashList
 export type BreedListRow =
   | { type: 'header'; key: string; title: string; count: number }
   | { type: 'breed'; key: string; breed: BreedItem };
 
 interface BreedListRows {
   rows: BreedListRow[];
-  stickyHeaderIndices: number[]; // positions of the header rows, so they stick
+  stickyHeaderIndices: number[];
   shownCount: number;
   totalCount: number;
 }
 
-/**
- * Applies search + filters to the cached breeds and groups the result
- * by breed group, ready for a virtualized list.
- */
+// search + filters, then group by breed group
 export function useBreedListRows(query: string, filters: BreedFilters): BreedListRows {
-  const breedsById = useBreedStore((s) => s?.breedsById);
-  const breedIds = useBreedStore((s) => s?.breedIds);
-  const groupsById = useBreedStore((s) => s?.groupsById);
-  const groupIds = useBreedStore((s) => s?.groupIds);
-
-  const breeds = useMemo(() => breedIds?.map((id) => breedsById[id]), [breedIds, breedsById]);
-  const groups = useMemo(() => groupIds?.map((id) => groupsById[id]), [groupIds, groupsById]);
+  const breeds = useBreedStore((s) => s?.breeds);
+  const groups = useBreedStore((s) => s?.groups);
 
   const normalizedQuery = query?.trim()?.toLowerCase();
 

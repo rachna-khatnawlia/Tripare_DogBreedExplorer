@@ -15,15 +15,15 @@ Tripare Dog Breed Explorer is an offline-first React Native (Expo SDK 58 + TypeS
    - Upserts run inside exclusive transactions (`withExclusiveTransactionAsync`), preserving previously cached breeds if a sync partially fails.
 
 3. **State & Sync Layer (`src/store/useBreedStore.ts`, `src/hooks/useNetworkSync.ts`)**
-   - `useBreedStore` holds normalized maps (`breedsById`, `groupsById`) plus ordered ID arrays (`breedIds`, `groupIds`) and sync status (`hydrated`, `isSyncing`, `isOffline`, `lastSyncedAt`, `syncError`, `syncProgress`).
-   - `useNetworkSync` hydrates SQLite immediately on app startup, subscribes to `@react-native-community/netinfo`, and automatically triggers background sync when connectivity returns (`offline → online`) if the cache is empty, stale (`> 1 hour`), or previously failed.
+   - `useBreedStore` holds `breeds` and `groups` (arrays sorted by name) and sync status (`hydrated`, `isSyncing`, `isOffline`, `lastSyncedAt`, `syncError`).
+   - `useNetworkSync` (called once in `App.tsx`) runs three steps: hydrate from SQLite, trim the image cache, then subscribe to `@react-native-community/netinfo`. The listener fires once on subscribe and again on every connectivity change; whenever the device is online and the cache is empty, stale (`> 1 hour`), or the last sync failed, it starts a background sync. `syncFromApi` ignores calls while a sync is already running.
 
 4. **UI, Image Caching & Error Boundaries (`src/screens/`, `src/components/`, `src/utils/`)**
-   - `App.tsx` configures React Navigation (`@react-navigation/native-stack`) with typed routes (`RootStackParamList`, names from `NavigationStrings`) and light/dark theme switching.
+   - `App.tsx` renders `navigation/Routes.tsx`, which sets up the `NavigationContainer` (light/dark theme) and native stack. Screens are registered in `navigation/MainStack.tsx`; route names, `RootStackParamList` and the `ScreenProps<'...'>` helper live in `navigation/NavigationStrings.ts`.
    - `BreedListScreen` renders a `FlashList` built by `useBreedListRows` (search + filters + grouping, with sticky group headers and an "Other" section for ungrouped breeds).
    - `BreedDetailsScreen` composes `BreedHero`, `DetailTabBar` and one of `OverviewTab` / `TraitsTab` / `BreedGallery`.
    - `imageCache.ts` prefetches every list `thumb` after a sync, upgrades to `medium`/`large` on the Detail & Gallery screens, and enforces an `80 MB` disk cache ceiling via `expo-image` and `expo-file-system`.
-   - `ErrorBoundary.tsx` wraps the app root, the breed list, and the detail tabs so unexpected render failures degrade gracefully with a retry action.
+   - `ErrorBoundary.tsx` (a function component built on `react-error-boundary`) wraps the app root, the breed list, and the detail tabs, so a render error shows a `StatusView` with a Try Again button instead of a blank screen.
 
 ## Data Flow
 
@@ -31,7 +31,7 @@ Tripare Dog Breed Explorer is an offline-first React Native (Expo SDK 58 + TypeS
 flowchart LR
   API["Dog API v2\n/breeds (6 pages) & /groups"] -->|Axios + Backoff Retry| Guards["Runtime Type Guards\n(unknown -> BreedItem[])"]
   Guards -->|Upsert Transaction| SQLite["SQLite (tripare_dogs.db)\ngroups | breeds | sync_meta"]
-  SQLite -->|Cold-Start Hydration < 1s| Store["Zustand Normalized Store\nbreedsById & groupsById"]
+  SQLite -->|Cold-Start Hydration < 1s| Store["Zustand Store\nbreeds & groups"]
   NetInfo["NetInfo Listener"] -->|Reconnect / Stale| API
   Store -->|useBreedListRows| ListUI["BreedListScreen\n(FlashList + FilterModal)"]
   Store -->|O(1) Lookup + Detail Refresh| DetailUI["BreedDetailsScreen\n(Overview | Traits | Gallery)"]
@@ -45,12 +45,12 @@ flowchart LR
 src/
 ├── api/              # Axios client with retry, endpoint calls, runtime type guards
 ├── db/               # SQLite schema + read/write helpers
-├── store/            # Zustand store (normalized breeds/groups, sync actions)
+├── store/            # Zustand store (breeds/groups arrays, sync actions)
 ├── hooks/            # useNetworkSync, useBreedListRows, useDebouncedValue, theme hooks
-├── navigation/       # NavigationStrings + typed route params
+├── navigation/       # Routes (container + stack), MainStack (screens), NavigationStrings (names + param types)
 ├── screens/          # BreedListScreen, BreedDetailsScreen (composition only)
 ├── components/
-│   ├── Common/       # ChipButton, SegmentedControl, SectionCard, InfoRow, PrimaryButton, StatusView, ErrorBoundary
+│   ├── Common/       # ChipButton, SegmentedControl, SectionCard, InfoRow, HighlightedText, PrimaryButton, StatusView, ErrorBoundary
 │   ├── BreedList/    # BreedCard, BreedSectionHeader, GroupChipsRow, FilterModal, SyncStatusBanner
 │   └── BreedDetails/ # BreedHero, DetailTabBar, OverviewTab, TraitsTab, TraitScaleBar, BreedGallery
 ├── constants/        # endpoints, strings (UI copy), traits, theme colors

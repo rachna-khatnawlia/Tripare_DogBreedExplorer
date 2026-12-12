@@ -21,7 +21,7 @@ interface BreedHeroProps {
 
 const HERO_HEIGHT = moderateScaleVertical(isTablet ? 200 : isSmallPhone ? 190 : 220);
 
-// Header card: medium-size photo, badges, name and life span
+// create a component
 const BreedHero = ({ attrs }: BreedHeroProps) => {
   const theme = useTheme();
   const [imageFailed, setImageFailed] = useState(false);

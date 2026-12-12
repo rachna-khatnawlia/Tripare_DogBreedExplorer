@@ -38,7 +38,7 @@ const IMAGE_HEIGHT = isTablet
   ? moderateScaleVertical(340)
   : Math.max(moderateScaleVertical(210), Math.round(SLIDE_WIDTH * 0.68));
 
-// Swipeable gallery of images
+// create a component
 const BreedGallery = ({ images, breedName }: BreedGalleryProps) => {
   const theme = useTheme();
   const [activeIndex, setActiveIndex] = useState(0);

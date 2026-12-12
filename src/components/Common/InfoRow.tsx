@@ -8,7 +8,7 @@ interface InfoRowProps {
   value: string;
 }
 
-// "Label ........ value" row, read by screen readers as one sentence
+// create a component
 const InfoRow = ({ label, value }: InfoRowProps) => {
   const theme = useTheme();
 

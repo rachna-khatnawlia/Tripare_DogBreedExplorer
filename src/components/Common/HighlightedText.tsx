@@ -6,13 +6,13 @@ import { moderateScale, moderateScaleVertical, textScale } from '@/styles/respon
 
 interface HighlightedTextProps {
   text: string | number;
-  backgroundColor?: string; // defaults to the grey badge shade
-  textColor?: string; // defaults to the secondary (grey) text color
-  rounded?: boolean; // fully rounded pill (tags, counters) instead of a small badge
+  backgroundColor?: string;
+  textColor?: string;
+  rounded?: boolean; // pill shape
   style?: StyleProp<ViewStyle>;
 }
 
-// Small colored label: "Hypo", "Large", "12–15 yrs", temperament tags, counters
+// create a component
 const HighlightedText = ({
   text,
   backgroundColor,

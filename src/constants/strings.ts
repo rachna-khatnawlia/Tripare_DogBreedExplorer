@@ -1,4 +1,3 @@
-// All user-facing copy lives here so screens stay readable and wording is easy to change.
 const Strings = {
   // Breed list
   LIST_TITLE: "Dog Breeds",
@@ -20,8 +19,6 @@ const Strings = {
   SYNC_GROUPS_FAILED: "groups failed",
   SYNC_BREEDS_FAILED: "breeds sync failed",
   RETRY: "Retry",
-  syncingPage: (loaded: number, total: number) =>
-    `Syncing page ${loaded}/${total}...`,
   syncPagesFailed: (pages: number[]) => `page(s) ${pages?.join(", ")} failed`,
   partialSyncError: (errors: string[]) =>
     `Partial sync (${errors?.join("; ")}). Showing cached data.`,

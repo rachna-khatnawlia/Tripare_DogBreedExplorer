@@ -14,7 +14,7 @@ interface TraitsTabProps {
   traits: BreedTraits | undefined;
 }
 
-// Temperament tags + all 11 numeric traits as visual scales
+// create a component
 const TraitsTab = ({ traits }: TraitsTabProps) => {
   const theme = useTheme();
   const temperament = traits?.temperament ?? [];

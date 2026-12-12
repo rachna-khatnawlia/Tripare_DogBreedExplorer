@@ -48,7 +48,7 @@ export async function saveBreeds(breeds: BreedItem[]): Promise<void> {
   const now = Date.now();
 
   await db?.withExclusiveTransactionAsync(async (txn) => {
-    // One prepared statement reused for every row is much cheaper than 283 parses.
+    // same statement for all rows
     const insert = await txn?.prepareAsync(
       `INSERT OR REPLACE INTO breeds (
         id, name, group_id, coat_length, hypoallergenic, avg_weight_kg, payload_json, updated_at
@@ -72,10 +72,6 @@ export async function saveBreeds(breeds: BreedItem[]): Promise<void> {
       await insert?.finalizeAsync();
     }
   });
-}
-
-export async function saveSingleBreed(breed: BreedItem): Promise<void> {
-  await saveBreeds([breed]);
 }
 
 export async function saveSyncMeta(
@@ -143,16 +139,4 @@ export async function loadCachedData(): Promise<CachedDataResult> {
   }
 
   return { breeds, groups, lastSyncedAt, lastError };
-}
-
-export async function getCachedBreedById(
-  id: string
-): Promise<BreedItem | null> {
-  const db = await getDb();
-  const row = await db?.getFirstAsync<{ payload_json: string }>(
-    'SELECT payload_json FROM breeds WHERE id = ?',
-    [id]
-  );
-  if (!row) return null;
-  return parseStoredBreed(row?.payload_json);
 }

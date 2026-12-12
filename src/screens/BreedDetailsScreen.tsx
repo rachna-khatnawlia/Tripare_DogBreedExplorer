@@ -12,7 +12,7 @@ import ErrorBoundary from "@/components/Common/ErrorBoundary";
 import StatusView from "@/components/Common/StatusView";
 import Strings from "@/constants/strings";
 import { useTheme } from "@/hooks/use-theme";
-import type { BreedDetailsScreenProps } from "@/navigation/types";
+import type { ScreenProps } from "@/navigation/NavigationStrings";
 import { useBreedStore } from "@/store/useBreedStore";
 import { commonStyles } from "@/styles/commonStyles";
 import {
@@ -21,18 +21,17 @@ import {
   moderateScaleVertical,
 } from "@/styles/responsiveSize";
 
-const BreedDetailsScreen = ({ route, navigation }: BreedDetailsScreenProps) => {
+const BreedDetailsScreen = ({ route, navigation }: ScreenProps<"BreedDetails">) => {
   const { id } = route?.params;
   const theme = useTheme();
 
-  const breed = useBreedStore((s) => s?.breedsById[id]); // Cached record → instant render
+  const breed = useBreedStore((s) => s?.breeds?.find((item) => item?.id === id));
   const refreshSingleBreed = useBreedStore((s) => s?.refreshSingleBreed);
 
-  console.log(breed,"breed")
-  const [loading, setLoading] = useState(!breed); // Only block the screen when nothing is cached
+  const [loading, setLoading] = useState(!breed);
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
 
-  // Show cached data immediately, then refresh this breed from /breeds/:id in the background
+  // retry button when breed is not saved locally
   const loadBreed = async () => {
     setLoading(true);
     await refreshSingleBreed(id);
@@ -83,7 +82,6 @@ const BreedDetailsScreen = ({ route, navigation }: BreedDetailsScreenProps) => {
         <BreedHero attrs={attrs} />
         <DetailTabBar activeTab={activeTab} onChange={setActiveTab} />
 
-        {/* key resets the boundary when switching tabs */}
         <ErrorBoundary
           key={activeTab}
           title={Strings.TAB_ERROR_TITLE}

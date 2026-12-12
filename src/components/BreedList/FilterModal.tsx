@@ -39,11 +39,11 @@ import {
 } from "@/utils/breedFilters";
 
 interface FilterModalProps {
-  visible: boolean; // Whether the modal sheet is open
-  groups: GroupItem[]; // Breed groups shown as selectable chips
-  initialFilters: BreedFilters; // Active filters, used as the starting draft
-  onApply: (filters: BreedFilters) => void; // Called with the draft on "Apply"
-  onClose: () => void; // Close without applying the draft
+  visible: boolean;
+  groups: GroupItem[];
+  initialFilters: BreedFilters;
+  onApply: (filters: BreedFilters) => void;
+  onClose: () => void;
 }
 
 type FilterSheetProps = Omit<FilterModalProps, "visible">;
@@ -61,7 +61,7 @@ const THRESHOLD_OPTIONS: SegmentOption<number>[] = [
   { value: 5, label: "5" },
 ];
 
-// Adds the value if missing, removes it if present
+// add if not there, remove if already there
 function toggleValue<T>(list: T[], value: T): T[] {
   return list?.includes(value)
     ? list?.filter((item) => item !== value)
@@ -75,7 +75,6 @@ const FilterModal = ({ visible, ...sheetProps }: FilterModalProps) => (
     animationType={isTablet ? "fade" : "slide"}
     onRequestClose={sheetProps?.onClose}
   >
-    {/* Mounted only while open, so the draft always starts from the applied filters */}
     {visible && <FilterSheet {...sheetProps} />}
   </Modal>
 );
@@ -89,7 +88,7 @@ const FilterSheet = ({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
-  // Edited copy of the filters; only committed when the user taps Apply
+  // filters are applied only on Apply
   const [draft, setDraft] = useState<BreedFilters>(initialFilters);
 
   const updateDraft = (changes: Partial<BreedFilters>) =>
@@ -100,7 +99,6 @@ const FilterSheet = ({
     onClose();
   };
 
-  // Clear every filter on the list right away and close the sheet
   const handleReset = () => {
     onApply(DEFAULT_FILTERS);
     onClose();

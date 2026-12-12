@@ -1,4 +1,3 @@
-// Light and dark color palettes used by useTheme()
 
 export const Colors = {
   light: {

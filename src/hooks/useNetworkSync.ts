@@ -1,76 +1,49 @@
+//import liraries
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 import { useBreedStore } from '@/store/useBreedStore';
 import { enforceImageCacheLimit, prefetchListThumbnails } from '@/utils/imageCache';
 
 const STALE_AFTER_MS = 60 * 60 * 1000; // 1 hour
 
-function isStateOffline(state: NetInfoState): boolean {
-  return state?.isConnected === false || state?.isInternetReachable === false;
-}
+const isStateOffline = (state: NetInfoState) =>
+  state?.isConnected === false || state?.isInternetReachable === false;
 
-// Sync when there is nothing cached, the cache is older than an hour, or the last sync failed.
-function shouldSync(): boolean {
-  const { breedIds, lastSyncedAt, syncError } = useBreedStore.getState();
-  const isStale = lastSyncedAt === null || Date.now() - lastSyncedAt > STALE_AFTER_MS;
-  return breedIds?.length === 0 || isStale || syncError !== null;
-}
+// sync if no data, data older than 1 hour or last sync failed
+const shouldSync = () => {
+  const { breeds, lastSyncedAt, syncError } = useBreedStore.getState();
+  const isStale = !lastSyncedAt || Date.now() - lastSyncedAt > STALE_AFTER_MS;
+  return breeds?.length === 0 || isStale || Boolean(syncError);
+};
 
-/**
- * App-level offline-first bootstrap:
- *  1. hydrate the store from SQLite (instant, works offline)
- *  2. trim the image cache if it is over budget
- *  3. sync from the API if online and needed
- *  4. re-sync in the background whenever connectivity returns
- */
-export function useNetworkSync() {
+// load from db, then sync with api when online
+export const useNetworkSync = () => {
   const hydrateFromDb = useBreedStore((s) => s?.hydrateFromDb);
   const syncFromApi = useBreedStore((s) => s?.syncFromApi);
   const setIsOffline = useBreedStore((s) => s?.setIsOffline);
-  const wasOfflineRef = useRef<boolean | null>(null);
 
   useEffect(() => {
-    let active = true;
+    let unsubscribe = () => {};
 
-    async function bootstrap() {
+    const start = async () => {
+      // 1. show saved data
       await hydrateFromDb();
-      if (!active) return;
 
-      const cacheWasCleared = await enforceImageCacheLimit();
-
-      const netState = await NetInfo.fetch();
-      if (!active) return;
-
-      const offline = isStateOffline(netState);
-      wasOfflineRef.current = offline;
-      setIsOffline(offline);
-      if (offline) return;
-
-      if (shouldSync()) {
-        await syncFromApi(); // also prefetches thumbnails
-      } else if (cacheWasCleared) {
-        const { breedsById } = useBreedStore.getState();
-        prefetchListThumbnails(Object.values(breedsById));
+      // 2. if image cache was too big and got cleared, download list thumbnails again
+      if (await enforceImageCacheLimit()) {
+        prefetchListThumbnails(useBreedStore.getState().breeds);
       }
-    }
 
-    bootstrap();
-
-    const unsubscribe = NetInfo.addEventListener((netState) => {
-      const offline = isStateOffline(netState);
-      const cameBackOnline = wasOfflineRef?.current === true && !offline;
-      wasOfflineRef.current = offline;
-      setIsOffline(offline);
-
-      if (cameBackOnline && shouldSync()) {
-        syncFromApi();
-      }
-    });
-
-    return () => {
-      active = false;
-      unsubscribe();
+      // 3. runs once now and again on every network change
+      unsubscribe = NetInfo.addEventListener((state) => {
+        const offline = isStateOffline(state);
+        setIsOffline(offline);
+        if (!offline && shouldSync()) syncFromApi();
+      });
     };
+
+    start();
+    return () => unsubscribe();
   }, [hydrateFromDb, setIsOffline, syncFromApi]);
-}
+};

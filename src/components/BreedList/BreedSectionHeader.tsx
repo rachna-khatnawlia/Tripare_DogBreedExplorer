@@ -11,7 +11,7 @@ interface BreedSectionHeaderProps {
   count: number;
 }
 
-// Sticky breed-group heading with the number of breeds in it
+// create a component
 const BreedSectionHeader = ({ title, count }: BreedSectionHeaderProps) => {
   const theme = useTheme();
 

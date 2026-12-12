@@ -35,7 +35,6 @@ export const COAT_LENGTH_LABELS: Record<CoatLength, string> = {
   wire: 'Wire',
 };
 
-// Each trait-threshold filter maps to one numeric trait on the breed.
 type ThresholdKey = 'minGoodWithChildren' | 'minGoodWithDogs' | 'minGoodWithStrangers';
 
 export const TRAIT_THRESHOLD_FILTERS: {
@@ -48,7 +47,7 @@ export const TRAIT_THRESHOLD_FILTERS: {
   { filterKey: 'minGoodWithStrangers', traitKey: 'good_with_strangers', label: 'Good with Strangers' },
 ];
 
-/** Average of the male and female weight midpoints, in kg. */
+// avg weight in kg (male + female)
 export function getAverageWeightKg(breed: BreedItem): number | null {
   const { male_weight: male, female_weight: female } = breed?.attributes;
   const midpoints: number[] = [];
@@ -106,7 +105,7 @@ function matchesTraitThresholds(breed: BreedItem, filters: BreedFilters): boolea
   });
 }
 
-/** `query` must already be trimmed and lower-cased. */
+// query should be trimmed + lowercase
 export function matchesBreedFilters(
   breed: BreedItem,
   query: string,
@@ -137,11 +136,7 @@ export interface BreedSection {
   data: BreedItem[];
 }
 
-/**
- * Groups breeds under their breed-group name, in group order.
- * Breeds with no group (or a group we haven't loaded) go into a trailing
- * "Other" section, so nothing disappears when /groups fails to load.
- */
+// group breeds by breed group, breeds without a group go in "Other"
 export function buildBreedSections(
   breeds: BreedItem[],
   groups: GroupItem[]

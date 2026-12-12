@@ -12,7 +12,7 @@ interface GroupChipsRowProps {
   onClearGroups: () => void;
 }
 
-// Horizontal quick filter: "All" plus one chip per breed group
+// create a component
 const GroupChipsRow = ({
   groups,
   selectedGroupIds,

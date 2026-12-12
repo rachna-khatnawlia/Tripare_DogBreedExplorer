@@ -2,8 +2,7 @@ import type { BreedTraits } from '@/types/breed';
 
 type ScoreTraitKey = Exclude<keyof BreedTraits, 'temperament' | 'exercise_minutes'>;
 
-// The 1–5 score traits shown as segmented bars on the Traits tab.
-// exercise_minutes is shown separately because it is minutes, not a score.
+// traits with a 1-5 score (exercise_minutes is in minutes, so it's handled separately)
 export const SCORE_TRAITS: { key: ScoreTraitKey; label: string }[] = [
   { key: 'energy', label: 'Energy Level' },
   { key: 'barking', label: 'Barking Level' },

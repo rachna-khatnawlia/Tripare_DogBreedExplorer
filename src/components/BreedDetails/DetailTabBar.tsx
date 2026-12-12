@@ -16,7 +16,7 @@ interface DetailTabBarProps {
   onChange: (tab: DetailTab) => void;
 }
 
-// Segmented Overview | Traits | Gallery switcher
+// create a component
 const DetailTabBar = ({ activeTab, onChange }: DetailTabBarProps) => {
   const theme = useTheme();
 

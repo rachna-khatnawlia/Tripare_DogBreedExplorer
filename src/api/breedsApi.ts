@@ -13,7 +13,6 @@ const BATCH_SIZE = 2;
 export interface FetchAllBreedsResult {
   breeds: BreedItem[];
   failedPages: number[];
-  totalPages: number;
 }
 
 export async function getBreedsPage(
@@ -29,9 +28,7 @@ export async function getBreedsPage(
   return parseBreedsResponse(raw);
 }
 
-export async function getAllBreeds(
-  onProgress?: (loadedPages: number, totalPages: number) => void
-): Promise<FetchAllBreedsResult> {
+export async function getAllBreeds(): Promise<FetchAllBreedsResult> {
   const firstPage = await getBreedsPage(1, PAGE_SIZE);
   const totalPages = firstPage?.meta?.pagination?.last ?? 1;
 
@@ -40,9 +37,7 @@ export async function getAllBreeds(
     breedMap?.set(breed?.id, breed);
   }
 
-  let loadedPages = 1;
   const failedPages: number[] = [];
-  onProgress?.(loadedPages, totalPages);
 
   for (let start = 2; start <= totalPages; start += BATCH_SIZE) {
     const batchPages: number[] = [];
@@ -67,16 +62,12 @@ export async function getAllBreeds(
       } else {
         failedPages?.push(pageNum);
       }
-      loadedPages += 1;
     });
-
-    onProgress?.(loadedPages, totalPages);
   }
 
   return {
     breeds: Array.from(breedMap?.values()),
     failedPages,
-    totalPages,
   };
 }
 

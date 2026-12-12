@@ -2,7 +2,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import Strings from '@/constants/strings';
 import { useTheme } from '@/hooks/use-theme';
-import type { SyncProgress } from '@/store/useBreedStore';
 import { commonStyles } from '@/styles/commonStyles';
 import { moderateScale, moderateScaleVertical, textScale } from '@/styles/responsiveSize';
 
@@ -12,11 +11,9 @@ interface SyncStatusBannerProps {
   isSyncing: boolean;
   isOffline: boolean;
   syncError: string | null;
-  syncProgress: SyncProgress | null;
   onRetry: () => void;
 }
 
-// "Last synced 2 hours ago" style freshness label
 function formatLastSynced(timestamp: number | null): string {
   if (!timestamp) return Strings.NOT_SYNCED;
 
@@ -31,10 +28,7 @@ function formatLastSynced(timestamp: number | null): string {
 }
 
 function getStatusText(props: SyncStatusBannerProps): string {
-  const { isSyncing, syncProgress, lastSyncedAt, totalCount } = props;
-  if (isSyncing && syncProgress) {
-    return Strings.syncingPage(syncProgress?.loadedPages, syncProgress?.totalPages);
-  }
+  const { isSyncing, lastSyncedAt, totalCount } = props;
   if (isSyncing) return Strings.SYNCING;
   return `${formatLastSynced(lastSyncedAt)} • ${totalCount} breeds`;
 }

@@ -26,10 +26,10 @@ const THUMBNAIL_SIZE = moderateScale(isSmallPhone ? 62 : isTablet ? 84 : 72);
 
 const capitalize = (text: string) => text?.charAt(0)?.toUpperCase() + text?.slice(1);
 
-// One row of the breed list. Kept light: only the thumb image and a few chips.
+// create a component
 const BreedCard = ({ breed, onPress }: BreedCardProps) => {
   const theme = useTheme();
-  // FlashList reuses row views; reset the "image failed" flag when the row shows another breed.
+  // resets when FlashList reuses this row for another breed
   const [imageFailed, setImageFailed] = useRecyclingState(false, [breed?.id]);
 
   const attrs = breed?.attributes;
